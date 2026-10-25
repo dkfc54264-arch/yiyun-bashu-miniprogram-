@@ -8,7 +8,7 @@ const VIDEOS = [
     desc: '国家级非遗摆手舞，单摆薅草、双摆插秧，一舞看尽土家人的四季劳作。',
     duration: '2 分 30 秒',
     tag: '国家级非遗',
-    src: 'https://www.w3schools.com/html/mov_bbb.mp4',
+    src: '',
     poster: ''
   },
   {
@@ -17,7 +17,7 @@ const VIDEOS = [
     desc: '通经断纬、反面挑织，看土家织娘如何不用图纸织出四十八勾。',
     duration: '3 分 10 秒',
     tag: '织造技艺',
-    src: 'https://www.w3schools.com/html/mov_bbb.mp4',
+    src: '',
     poster: ''
   },
   {
@@ -26,7 +26,7 @@ const VIDEOS = [
     desc: '中国戏剧活化石，木质面具背后的正神、凶神与丑角。',
     duration: '2 分 45 秒',
     tag: '戏曲文化',
-    src: 'https://www.w3schools.com/html/mov_bbb.mp4',
+    src: '',
     poster: ''
   }
 ];

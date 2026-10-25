@@ -1,10 +1,7 @@
 <view class="container">
-  <!-- Header：左上角返回键（回首页） -->
-  <view class="header">
-    <view class="head-back head-back-on-dark head-back-pos" bindtap="goHome">
-      <view class="hb-arrow"></view>
-    </view>
-    <view class="title">数字展示</view>
+  <!-- 返回键：并入页面左上角（顶部“数字展示”由原生导航栏显示，避免重复） -->
+  <view class="float-back head-back" bindtap="goHome">
+    <view class="hb-arrow"></view>
   </view>
 
   <!-- ═══ 三段切换 ═══ -->
@@ -29,70 +26,59 @@
       <view class="viewer-title">IP 人设 3D 展示</view>
       <view class="viewer-hint">↔ 手指拖动旋转查看</view>
 
-      <view
-        class="viewer-stage"
-        bindtouchstart="onTouchStart"
-        bindtouchmove="onTouchMove"
-        bindtouchend="onTouchEnd"
-      >
-        <view class="perspective-box">
-          <view
-            class="rotate-object {{momentum ? 'momentum' : ''}}"
-            style="transform: rotateY({{rotateY}}deg) rotateX({{rotateX}}deg);"
-          >
-            <!-- 正面：人设形象 -->
-            <view class="model-face front">
-              <!-- 有真实形象图：3D 展示卡（图随卡片旋转） -->
-              <view class="ip-photo" wx:if="{{ipCharacters[currentIp].image}}">
-                <image
-                  class="ip-photo-img"
-                  src="{{ipCharacters[currentIp].image}}"
-                  mode="aspectFit"
-                  lazy-load="{{true}}"
-                ></image>
-                <view class="ip-photo-plate">
-                  <view class="ipp-name">{{ipCharacters[currentIp].name}}</view>
-                  <view class="ipp-role">{{ipCharacters[currentIp].role}}</view>
-                </view>
-              </view>
-              <!-- 无图人设：字卡 -->
-              <view class="ip-card" wx:else style="background: {{ipCharacters[currentIp].gradient}};">
-                <view class="ip-ring"></view>
-                <view class="ip-glyph">{{ipCharacters[currentIp].glyph}}</view>
-                <view class="ip-name">{{ipCharacters[currentIp].name}}</view>
-                <view class="ip-role">{{ipCharacters[currentIp].role}}</view>
-              </view>
-              <view class="model-label">{{ipCharacters[currentIp].slogan}}</view>
-            </view>
+      <view class="viewer-stage ip-stage">
+        <!-- 酉酉：真实 3D 模型 -->
+        <view
+          wx:if="{{ipCharacters[currentIp].hasModel}}"
+          class="ip-model-frame"
+          bindtouchstart="onIpTouchStart"
+          bindtouchend="onIpTouchEnd"
+          bindtouchcancel="onIpTouchCancel"
+        >
+          <model-viewer
+            id="ipViewer"
+            canvas-id="bxyCanvas"
+            render-mode="on-demand"
+            bg-color="#F6F0E2"
+            class="ip-model-viewer"
+          ></model-viewer>
+        </view>
 
-            <!-- 背面：人设介绍 -->
-            <view class="model-face back">
-              <view class="ip-card ip-card-back" style="background: {{ipCharacters[currentIp].gradient}};">
-                <view class="ip-back-name">{{ipCharacters[currentIp].name}}</view>
-                <view class="ip-back-text">{{ipCharacters[currentIp].desc}}</view>
-              </view>
-              <view class="model-label">{{ipCharacters[currentIp].name}} · 背面</view>
+        <!-- 无 3D 模型：字卡 -->
+        <block wx:else>
+          <view class="perspective-box ip-fallback-box">
+            <view class="ip-card" style="background: {{ipCharacters[currentIp].gradient}};">
+              <view class="ip-ring"></view>
+              <view class="ip-glyph">{{ipCharacters[currentIp].glyph}}</view>
+              <view class="ip-name">{{ipCharacters[currentIp].name}}</view>
+              <view class="ip-role">{{ipCharacters[currentIp].role}}</view>
             </view>
           </view>
-        </view>
-        <view class="ground-shadow"></view>
-        <view class="model-glow ip-glow"></view>
+          <view class="ground-shadow"></view>
+          <view class="model-glow ip-glow"></view>
+        </block>
       </view>
 
-      <view class="viewer-controls">
-        <view class="control-btn {{isAutoRotate ? 'active' : ''}}" bindtap="toggleAutoRotate">
-          <text class="control-icon">{{isAutoRotate ? '⏸' : '▶'}}</text>
-          <text>{{isAutoRotate ? '暂停旋转' : '自动旋转'}}</text>
+      <view class="ip-caption">
+        <view class="ip-caption-name">{{ipCharacters[currentIp].name}}</view>
+        <view class="ip-caption-role">{{ipCharacters[currentIp].role}} · {{ipCharacters[currentIp].slogan}}</view>
+        <view class="ip-caption-desc">{{ipCharacters[currentIp].desc}}</view>
+      </view>
+
+      <view class="viewer-controls" wx:if="{{ipCharacters[currentIp].hasModel}}">
+        <view class="control-btn {{ipAutoRotate ? 'active' : ''}}" bindtap="toggleIpAutoRotate">
+          <text class="control-icon">{{ipAutoRotate ? '⏸' : '▶'}}</text>
+          <text>{{ipAutoRotate ? '暂停旋转' : '自动旋转'}}</text>
         </view>
-        <view class="control-btn" bindtap="resetView">
+        <view class="control-btn" bindtap="resetIpView">
           <text class="control-icon">↺</text>
           <text>重置视角</text>
         </view>
       </view>
     </view>
 
-    <!-- IP 选择 -->
-    <view class="ip-selector">
+    <!-- IP 选择（多形象时展示） -->
+    <view class="ip-selector" wx:if="{{ipCharacters.length > 1}}">
       <view class="section-title">选择 IP 形象</view>
       <view class="ip-tabs">
         <view

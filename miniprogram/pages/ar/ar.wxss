@@ -4,26 +4,9 @@
   padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 }
 
-/* ─── Header ─── */
-.header {
-  position: relative;
-  padding: 44rpx 32rpx;
-  background: linear-gradient(135deg, #1F3830 0%, #14241F 100%);
-  text-align: center;
-}
-
-/* 返回键：贴左垂直居中 */
-.head-back-pos {
-  position: absolute;
-  left: 32rpx;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.title {
-  font-size: 40rpx;
-  font-weight: 600;
-  color: #fff;
+/* ─── 返回键：并入页面左上角（顶部“数字展示”由原生导航栏显示，避免重复） ─── */
+.float-back {
+  margin: 20rpx 0 0 24rpx;
 }
 
 /* ══════════════════════════════════════ */
@@ -518,7 +501,7 @@
 .show-tabs {
   display: flex;
   gap: 12rpx;
-  margin: -20rpx 24rpx 24rpx;
+  margin: 16rpx 24rpx 24rpx;
   background: #fff;
   border-radius: 24rpx;
   padding: 12rpx;
@@ -683,6 +666,53 @@
 /* IP 段光晕换成鎏金色 */
 .ip-glow {
   background: radial-gradient(circle, rgba(201, 162, 39, 0.16) 0%, transparent 70%);
+}
+
+/* ─── IP 人设 真实 3D 模型（酉酉） ─── */
+.ip-stage {
+  height: 560rpx;
+}
+
+.ip-model-frame {
+  width: 100%;
+  height: 100%;
+}
+
+.ip-model-viewer {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ip-fallback-box {
+  width: 360rpx;
+  height: 420rpx;
+}
+
+.ip-caption {
+  margin-top: 24rpx;
+  padding: 0 8rpx;
+  text-align: center;
+}
+
+.ip-caption-name {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1F3830;
+  letter-spacing: 2rpx;
+  margin-bottom: 8rpx;
+}
+
+.ip-caption-role {
+  font-size: 26rpx;
+  color: #C9A227;
+  margin-bottom: 14rpx;
+}
+
+.ip-caption-desc {
+  font-size: 24rpx;
+  color: #888;
+  line-height: 1.7;
 }
 
 /* ─── IP 选择器 ─── */

@@ -1,9 +1,4 @@
 <view class="container">
-  <!-- Header -->
-  <view class="header">
-    <view class="title">文创商城</view>
-  </view>
-
   <!-- 我的积分条 -->
   <view class="score-bar">
     <view class="score-left">

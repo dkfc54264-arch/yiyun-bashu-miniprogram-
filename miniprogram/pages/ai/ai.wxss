@@ -5,18 +5,6 @@
   background-color: #F6F0E2;
 }
 
-.header {
-  padding: 44rpx 32rpx;
-  background: linear-gradient(135deg, #1F3830 0%, #14241F 100%);
-  text-align: center;
-}
-
-.title {
-  font-size: 40rpx;
-  font-weight: 600;
-  color: #fff;
-}
-
 .quick-questions {
   padding: 24rpx;
   background-color: #fff;

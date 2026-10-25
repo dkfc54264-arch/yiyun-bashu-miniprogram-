@@ -1,8 +1,4 @@
 <view class="container">
-  <view class="header">
-    <view class="title">AI研学助手</view>
-  </view>
-
   <view class="quick-questions">
     <view class="quick-title">快速提问</view>
     <view class="quick-list">

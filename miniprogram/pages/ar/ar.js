@@ -10,24 +10,14 @@ Page({
     ipCharacters: [
       {
         id: 'baxiaoyi',
-        name: '巴小艺',
-        glyph: '巴',
-        image: '/images/baxiaoyi.jpg',
+        name: '酉酉',
+        glyph: '酉',
+        hasModel: true,
         role: '非遗数字人讲解员',
         slogan: '让非遗开口说话',
         color: '#1F3830',
         gradient: 'linear-gradient(135deg, #1F3830 0%, #14241F 100%)',
         desc: '艺韵巴蜀的AI数字人讲解员，扎根酉阳非遗知识库，24小时在线为你讲解西兰卡普、傩戏、苗银、摆手舞与土家美食背后的故事。'
-      },
-      {
-        id: 'youxiaoqu',
-        name: '酉小趣',
-        glyph: '酉',
-        role: '品牌吉祥物',
-        slogan: '酉见非遗，趣玩传承',
-        color: '#C9A227',
-        gradient: 'linear-gradient(135deg, #D4AF37 0%, #C9A227 100%)',
-        desc: '来自桃花源的小画眉，衔来非遗秘境的邀请函，陪你解锁五大关卡、收集文化线索，是守护人路上最活泼的伙伴。'
       }
     ],
     currentIp: 0,
@@ -45,6 +35,7 @@ Page({
     velocityY: 0,
     isAutoRotate: true,
     autoRotateTimer: null,
+    ipAutoRotate: true,
 
     // ═══ 剪纸 3D 展示 ═══
     currentModel: 0,
@@ -88,31 +79,43 @@ Page({
 
   onLoad() {
     this.setData({ exhibitInfo: this.data.exhibits[0] });
-    this.startAutoRotate();
+  },
+
+  onReady() {
+    // 酉酉 3D 模型初始视角（用于"重置视角"）
+    this._ipInitialOrbit = this._computeOrbit([0, 1.0, 2.7], [0, 0, 0]);
+    this._initIpViewer();
   },
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
     }
-    if (!this.data.autoRotateTimer) {
-      this.startAutoRotate();
-    }
+    this._resumeActiveRotation();
   },
 
   onHide() {
     this.stopAutoRotate();
+    this.stopIpAutoRotate();
   },
 
   onUnload() {
     this.stopAutoRotate();
+    this.stopIpAutoRotate();
   },
 
   // ─── 三段切换 ───
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     if (tab === this.data.activeTab) return;
-    this.setData({ activeTab: tab });
+    this.setData({ activeTab: tab }, () => {
+      if (tab === 'ip') {
+        // 切回 ip 时组件被 wx:if 重建，需重新挂载 3D 模型
+        this._initIpViewer();
+      } else {
+        this._resumeActiveRotation();
+      }
+    });
   },
 
   // 左上角返回键：回首页
@@ -123,9 +126,16 @@ Page({
   // ─── IP 人设切换 ───
   selectIp(e) {
     const index = e.currentTarget.dataset.index;
-    this.setData({
-      currentIp: index,
-      rotateY: this.data.rotateY + 360 // 切换旋转特效
+    const wasModel = this.data.ipCharacters[this.data.currentIp].hasModel;
+    const isModel = this.data.ipCharacters[index].hasModel;
+    // 切换离开 3D 模型时停止自转、释放组件引用
+    this.stopIpAutoRotate();
+    this._ipViewer = null;
+    this.setData({ currentIp: index }, () => {
+      // 从字卡切回酉酉：组件被 wx:if 重建，需重新加载模型
+      if (isModel && !wasModel) {
+        this._initIpViewer();
+      }
     });
     wx.vibrateShort({ type: 'light' });
   },
@@ -137,7 +147,122 @@ Page({
   },
 
   onVideoError() {
-    wx.showToast({ title: '视频加载失败，请检查网络', icon: 'none' });
+    wx.showToast({ title: '视频内容筹备中，敬请期待', icon: 'none' });
+  },
+
+  // ══════════════ IP 人设 真实 3D 模型（酉酉） ══════════════
+
+  _initIpViewer() {
+    this._ipViewer = this.selectComponent('#ipViewer');
+    if (this._ipViewer) {
+      this._ipViewer.loadScene(this.buildIpSceneConfig()).catch((err) => {
+        console.error('[ar] 酉酉 3D 模型加载失败：', err);
+      });
+    }
+    this._resumeActiveRotation();
+  },
+
+  buildIpSceneConfig() {
+    return {
+      renderer: {
+        clearColor: '#F6F0E2',
+        clearAlpha: 1,
+        shadowMapEnabled: false,
+        outputEncoding: 'sRGB',
+        toneMapping: 'ACESFilmic',
+        toneMappingExposure: 1.0
+      },
+      environment: { showDragGrid: false, showBounds: false },
+      camera: {
+        controlMode: 'orbit',
+        position: [0, 1.0, 2.7],
+        lookAt: [0, 0, 0],
+        fov: 45,
+        near: 0.1,
+        far: 100
+      },
+      models: [
+        {
+          id: 'baxiaoyi',
+          type: 'gltf',
+          url: 'models/baxiaoyi.glb',
+          normalize: true
+        }
+      ],
+      lights: [
+        { type: 'ambient', color: '#ffffff', intensity: 1.0 },
+        { type: 'directional', color: '#ffffff', intensity: 1.3, position: [3, 6, 4] },
+        { type: 'directional', color: '#ffe9c7', intensity: 0.6, position: [-4, 2, -3] }
+      ]
+    };
+  },
+
+  _computeOrbit(position, lookAt) {
+    const ox = position[0] - lookAt[0];
+    const oy = position[1] - lookAt[1];
+    const oz = position[2] - lookAt[2];
+    const radius = Math.sqrt(ox * ox + oy * oy + oz * oz);
+    const theta = Math.atan2(ox, oz);
+    const phi = Math.acos(Math.max(-1, Math.min(1, oy / radius)));
+    return { theta: theta, phi: phi, radius: radius };
+  },
+
+  _resumeActiveRotation() {
+    this.stopIpAutoRotate();
+    this.stopAutoRotate();
+    if (this.data.activeTab === 'ip') {
+      if (this.data.ipAutoRotate) this.startIpAutoRotate();
+    } else if (this.data.activeTab === 'paper') {
+      this.startAutoRotate();
+    }
+  },
+
+  startIpAutoRotate() {
+    if (this._ipRotateTimer) return;
+    this._ipRotateTimer = setInterval(() => {
+      const renderer = this._ipViewer && this._ipViewer._renderer;
+      if (!renderer || !renderer._orbit || this._ipTouching) return;
+      renderer._orbit.theta += 0.01;
+      renderer._requestRender();
+    }, 16);
+  },
+
+  stopIpAutoRotate() {
+    if (this._ipRotateTimer) {
+      clearInterval(this._ipRotateTimer);
+      this._ipRotateTimer = null;
+    }
+  },
+
+  toggleIpAutoRotate() {
+    if (this.data.ipAutoRotate) {
+      this.setData({ ipAutoRotate: false });
+      this.stopIpAutoRotate();
+    } else {
+      this.setData({ ipAutoRotate: true });
+      this.startIpAutoRotate();
+    }
+  },
+
+  onIpTouchStart() {
+    this._ipTouching = true;
+  },
+
+  onIpTouchEnd() {
+    this._ipTouching = false;
+  },
+
+  onIpTouchCancel() {
+    this._ipTouching = false;
+  },
+
+  resetIpView() {
+    const renderer = this._ipViewer && this._ipViewer._renderer;
+    if (!renderer || !renderer._orbit || !this._ipInitialOrbit) return;
+    renderer._orbit.theta = this._ipInitialOrbit.theta;
+    renderer._orbit.phi = this._ipInitialOrbit.phi;
+    renderer._orbit.radius = this._ipInitialOrbit.radius;
+    renderer._requestRender();
   },
 
   // ══════════════ 3D 旋转（触摸/惯性/自转） ══════════════

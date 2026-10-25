@@ -66,7 +66,7 @@ Page({
     wx.switchTab({ url: '/pages/ar/ar' });
   },
 
-  // AI 巴小艺（直达）
+  // AI 酉酉（直达）
   goAI() {
     wx.navigateTo({ url: '/pages/ai/ai' });
   },

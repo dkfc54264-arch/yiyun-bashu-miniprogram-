@@ -83,10 +83,10 @@
         <view class="nc-sub">3D · 科普视频</view>
       </view>
 
-      <!-- AI 巴小艺（直达） -->
+      <!-- AI 酉酉（直达） -->
       <view class="nav-card nav-card-sm" bindtap="goAI" hover-class="nc-hover" hover-stay-time="60">
         <view class="nc-ic-sm ic-ai"></view>
-        <view class="nc-name-sm">AI 巴小艺</view>
+        <view class="nc-name-sm">AI 酉酉</view>
         <view class="nc-sub">非遗智能问答</view>
       </view>
 

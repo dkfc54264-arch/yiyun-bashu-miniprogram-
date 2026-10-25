@@ -6,22 +6,9 @@
   box-sizing: border-box;
 }
 
-/* ─── Header ─── */
-.header {
-  padding: 44rpx 32rpx;
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
-  text-align: center;
-}
-
-.title {
-  font-size: 40rpx;
-  font-weight: 600;
-  color: #fff;
-}
-
 /* ─── 积分条 ─── */
 .score-bar {
-  margin: -28rpx 24rpx 24rpx;
+  margin: 24rpx 24rpx 24rpx;
   background: #fff;
   border-radius: 20rpx;
   padding: 26rpx 30rpx;

@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "数字展示",
-  "usingComponents": {}
+  "usingComponents": {
+    "model-viewer": "/components/prophetk/wechat/model-viewer/index"
+  }
 }
