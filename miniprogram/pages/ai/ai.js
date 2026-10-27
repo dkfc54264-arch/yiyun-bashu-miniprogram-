@@ -20,7 +20,17 @@ Page({
   },
 
   onLoad() {
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
     this.scrollToBottom();
+  },
+
+  goBack() {
+    const pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack();
+    } else {
+      wx.switchTab({ url: '/pages/index/index' });
+    }
   },
 
   onShow() {

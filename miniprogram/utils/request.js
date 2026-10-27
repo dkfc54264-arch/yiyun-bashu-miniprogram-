@@ -12,7 +12,7 @@
 let cloudUnavailableNotified = false;
 
 function callCloud(name, action, data = {}, opts = {}) {
-  const { loading = true, loadingText = '加载中' } = opts;
+  const { loading = true, loadingText = '加载中', silentError = false } = opts;
   if (loading) wx.showLoading({ title: loadingText, mask: true });
   return wx.cloud.callFunction({
     name,
@@ -30,8 +30,8 @@ function callCloud(name, action, data = {}, opts = {}) {
     const errMsg = (err && err.errMsg) ? String(err.errMsg) : '';
     // 业务性 reject（ok=false，无 errMsg）已在上面弹过 toast，这里不重复提示
     if (!errMsg) return Promise.reject(err);
-    // 静默调用（loading:false，如首页后台预取）失败不弹全局提示，交由调用方兜底
-    if (!loading) return Promise.reject(err);
+    // 静默调用（loading:false，如首页后台预取）或页面自行兜底的调用，失败不弹全局提示
+    if (!loading || silentError) return Promise.reject(err);
 
     // 云函数未部署 / 云环境未初始化（非网络问题），给出准确提示，会话内仅一次
     const notDeployed = /FunctionName|-501000|not found|not exist|is not defined|FUNCTION_NOT_FOUND|env not exist/i.test(errMsg);

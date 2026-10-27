@@ -40,9 +40,9 @@ Page({
     // ═══ 剪纸 3D 展示 ═══
     currentModel: 0,
     models: [
-      { id: 'papercut1', name: '花开富贵', type: '剪纸窗花' },
-      { id: 'papercut2', name: '双蝶戏花', type: '剪纸窗花' },
-      { id: 'papercut3', name: '连年有余', type: '剪纸窗花' }
+      { id: 'papercut1', name: '花开富贵', type: '剪纸窗花', desc: '以牡丹与缠枝为主纹，牡丹雍容、枝蔓连绵，取“花开富贵”吉意，是年节与乔迁时最受欢迎的窗花样式。' },
+      { id: 'papercut2', name: '双蝶戏花', type: '剪纸窗花', desc: '双蝶绕花、对对成双，蝶谐“耋”、花同“华”，寓意福寿绵长，多见于婚庆喜花与新春窗花。' },
+      { id: 'papercut3', name: '连年有余', type: '剪纸窗花', desc: '莲花并蒂、游鱼成对，莲谐“连”、鱼谐“余”，象征连年有余、丰衣足食，是武陵山区最经典的吉祥剪纸。' }
     ],
     exhibitInfo: null,
     exhibits: [
@@ -78,7 +78,7 @@ Page({
   },
 
   onLoad() {
-    this.setData({ exhibitInfo: this.data.exhibits[0] });
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
   },
 
   onReady() {
@@ -147,7 +147,7 @@ Page({
   },
 
   onVideoError() {
-    wx.showToast({ title: '视频内容筹备中，敬请期待', icon: 'none' });
+    wx.showToast({ title: '视频加载失败，请检查网络后重试', icon: 'none' });
   },
 
   // ══════════════ IP 人设 真实 3D 模型（酉酉） ══════════════
@@ -386,7 +386,6 @@ Page({
       currentModel: index,
       rotateY: this.data.rotateY + 360
     });
-    wx.vibrateShort({ type: 'light' });
   },
 
   selectExhibit(e) {

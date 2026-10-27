@@ -1,5 +1,6 @@
 // pages/booking.js —— 预约购票：版本→场次→下单→模拟支付→电子票
 const { callCloud } = require('../../utils/request');
+const demo = require('../../utils/demoStore');
 const SCRIPTS = require('../../data/scripts');
 
 const B_GROUP_PRICE = 139; // B端团单（10人以上研学团）
@@ -33,6 +34,7 @@ Page({
   },
 
   onLoad(options) {
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
     const versions = Object.keys(SCRIPTS).map(id => ({
       id,
       name: SCRIPTS[id].name,
@@ -44,6 +46,15 @@ Page({
     // 首页"研学三境"卡片可带版本预选
     if (options && options.version && SCRIPTS[options.version]) {
       this.selectVersion({ currentTarget: { dataset: { id: options.version } } });
+    }
+  },
+
+  goBack() {
+    const pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack();
+    } else {
+      wx.switchTab({ url: '/pages/index/index' });
     }
   },
 
@@ -67,7 +78,7 @@ Page({
   },
 
   loadSessions(versionId) {
-    callCloud('biz', 'getSessions', { scriptVersion: versionId }, { loadingText: '场次加载中' })
+    callCloud('biz', 'getSessions', { scriptVersion: versionId }, { loadingText: '场次加载中', silentError: true })
       .then(r => {
         this.setData({ sessions: r.list });
         if (r.list.length === 0) {
@@ -75,7 +86,10 @@ Page({
         }
       })
       .catch(() => {
-        this.setData({ sessions: [] });
+        // 云服务不可用 → 本地演示场次兜底（日期动态取未来几天）
+        this.setData({
+          sessions: demo.getDemoSessions().filter(s => s.scriptVersion === versionId)
+        });
       });
   },
 
@@ -106,7 +120,7 @@ Page({
     if (!selectedVersion) return wx.showToast({ title: '请选择剧本版本', icon: 'none' });
     if (!selectedSession) return wx.showToast({ title: '请选择场次', icon: 'none' });
 
-    callCloud('biz', 'createOrder', { sessionId: selectedSession, name: name.trim(), phone: phone.trim(), count: num })
+    callCloud('biz', 'createOrder', { sessionId: selectedSession, name: name.trim(), phone: phone.trim(), count: num }, { silentError: true })
       .then(r => {
         this.setData({
           showPay: true,
@@ -116,7 +130,28 @@ Page({
         });
       })
       .catch(() => {
-        // 失败提示已由 callCloud 统一处理，此处静默避免未捕获告警
+        // 云服务不可用 → 本地创建演示订单（与云端订单结构一致）
+        const s = this.data.selectedSessionInfo;
+        const v = this.data.versions.find(x => x.id === selectedVersion) || {};
+        const order = {
+          _id: 'demo-' + Date.now(),
+          sessionId: selectedSession,
+          scriptVersion: selectedVersion,
+          versionName: v.name || selectedVersion,
+          date: s.date, time: s.time,
+          name: name.trim(), phone: phone.trim(),
+          count: num, amount: price * num, price,
+          status: 'pending',
+          checkCode: demo.makeCheckCode(),
+          createTime: Date.now()
+        };
+        demo.addLocalOrder(order);
+        this.setData({
+          showPay: true,
+          payAmount: order.amount,
+          payDesc: `${order.versionName} · ${num} 人 · ${s.date} ${s.time}`,
+          pendingBookingId: order._id
+        });
       });
   },
 
@@ -139,8 +174,13 @@ Page({
         this.loadSessions(this.data.selectedVersion);
       })
       .catch(() => {
+        // 云服务不可用 → 本地订单置为已支付（占座/任务初始化在演示层省略）
+        demo.updateLocalOrder(this.data.pendingBookingId, { status: 'paid', payTime: Date.now() });
         wx.hideLoading();
-        this.setData({ paying: false });
+        this.setData({ showPay: false, paying: false });
+        wx.showToast({ title: '预约成功', icon: 'success' });
+        this.loadMyOrders();
+        this.loadSessions(this.data.selectedVersion);
       });
   },
 
@@ -148,7 +188,7 @@ Page({
   loadMyOrders() {
     callCloud('biz', 'myOrders', {}, { loading: false })
       .then(r => this.setData({ orders: r.list }))
-      .catch(() => {});
+      .catch(() => this.setData({ orders: demo.getLocalOrders() }));
   },
 
   statusText(status) {

@@ -2,6 +2,7 @@
 const app = getApp();
 const GATES = require('../../data/gates');
 const SCRIPTS = require('../../data/scripts');
+const demo = require('../../utils/demoStore');
 const { callCloud } = require('../../utils/request');
 
 Page({
@@ -31,6 +32,7 @@ Page({
   },
 
   onLoad() {
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
     const versions = Object.keys(SCRIPTS).map(id => ({
       id,
       name: SCRIPTS[id].name,
@@ -85,11 +87,18 @@ Page({
         this.setData({ taskList, doneCount: r.done, totalTask: r.total, totalProgress: r.progress });
       })
       .catch(() => {
-        const fallbackList = GATES.map(g => ({
-          gateId: g.gateId, glyph: g.glyph, name: g.name, desc: g.desc, category: g.category,
-          reward: g.reward, color: g.color, status: 0, quizRight: 0, clueUnlocked: false
-        }));
-        this.setData({ taskList: fallbackList });
+        // 云服务不可用 → 本地任务进度兜底
+        const local = demo.getLocalTasks();
+        const taskList = GATES.map(g => {
+          const t = local.find(x => x.gateId === g.gateId) || {};
+          return {
+            gateId: g.gateId, glyph: g.glyph, name: g.name, desc: g.desc,
+            category: g.category, reward: g.reward, color: g.color,
+            status: t.status || 0, quizRight: t.quizRight || 0, clueUnlocked: !!t.clueUnlocked
+          };
+        });
+        const done = taskList.filter(t => t.status === 1).length;
+        this.setData({ taskList, doneCount: done, totalTask: 5, totalProgress: Math.round(done / 5 * 100) });
       });
   },
 
@@ -132,7 +141,7 @@ Page({
       wx.showToast({ title: '还有题目未作答', icon: 'none' });
       return;
     }
-    callCloud('biz', 'submitQuiz', { gateId: gate.gateId, answers: quizAnswers }, { loadingText: '判分中' })
+    callCloud('biz', 'submitQuiz', { gateId: gate.gateId, answers: quizAnswers }, { loadingText: '判分中', silentError: true })
       .then(r => {
         this.setData({
           gateStep: 'result',
@@ -146,7 +155,39 @@ Page({
           this.loadClues();
         }
       })
-      .catch(() => {});
+      .catch(() => this.submitQuizLocal(gate, quizAnswers));
+  },
+
+  // 云服务不可用 → 本地判分兜底（标准答案在 data/gates.js quiz.answer）
+  submitQuizLocal(gate, answers) {
+    let right = 0;
+    gate.quiz.forEach((q, i) => { if (answers[i] === q.answer) right++; });
+    const task = demo.getLocalTasks().find(t => t.gateId === gate.gateId) || {};
+
+    if (task.status === 1) {
+      this.setData({
+        gateStep: 'result',
+        quizResult: { passed: true, right, msg: '该关卡已完成，再读一遍知识卡温故知新吧', alreadyDone: true }
+      });
+      return;
+    }
+    if (right < 2) {
+      demo.updateLocalTask(gate.gateId, { quizRight: right });
+      this.setData({
+        gateStep: 'result',
+        quizResult: { passed: false, right, msg: `答对 ${right}/3 题，需答对 2 题过关` }
+      });
+      return;
+    }
+    demo.updateLocalTask(gate.gateId, { status: 1, quizRight: right, clueUnlocked: true, score: gate.reward });
+    const scoreRes = demo.addLocalScore(gate.reward);
+    app.setUser({ score: scoreRes.score, level: scoreRes.level, levelName: scoreRes.levelName });
+    this.setData({
+      gateStep: 'result',
+      quizResult: { passed: true, right, reward: gate.reward, msg: `答对 ${right}/3 题，成功过关` }
+    });
+    this.loadTasks();
+    this.loadClues();
   },
 
   /* ═══════════════════════ 剧本侧 ═══════════════════════ */
@@ -169,7 +210,15 @@ Page({
         });
         this.setData({ clues, cluesDone: clues.filter(c => c.unlocked).length, showClues: true });
       })
-      .catch(() => {});
+      .catch(() => {
+        // 云服务不可用 → 本地线索解锁状态兜底
+        const local = demo.getLocalTasks();
+        const clues = GATES.map(g => {
+          const t = local.find(x => x.gateId === g.gateId);
+          return { gateId: g.gateId, name: g.name, clue: g.clue, unlocked: !!(t && t.clueUnlocked) };
+        });
+        this.setData({ clues, cluesDone: clues.filter(c => c.unlocked).length, showClues: true });
+      });
   },
 
   toggleClues() {

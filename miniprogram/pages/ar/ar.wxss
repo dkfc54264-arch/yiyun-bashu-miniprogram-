@@ -4,17 +4,12 @@
   padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 }
 
-/* ─── 返回键：并入页面左上角（顶部“数字展示”由原生导航栏显示，避免重复） ─── */
-.float-back {
-  margin: 20rpx 0 0 24rpx;
-}
-
 /* ══════════════════════════════════════ */
 /*  3D Model Viewer                       */
 /* ══════════════════════════════════════ */
 
 .viewer-section {
-  margin: -20rpx 24rpx 32rpx;
+  margin: 0 24rpx 32rpx;
   background: #fff;
   border-radius: 24rpx;
   padding: 32rpx 24rpx;
@@ -713,6 +708,19 @@
   font-size: 24rpx;
   color: #888;
   line-height: 1.7;
+}
+
+/* ─── IP 介绍（模态框下方单独展示卡） ─── */
+.ip-intro-section {
+  padding: 0 32rpx;
+  margin-bottom: 32rpx;
+}
+
+.ip-intro-card {
+  background-color: #fff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.04);
 }
 
 /* ─── IP 选择器 ─── */

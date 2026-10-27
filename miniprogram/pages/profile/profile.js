@@ -13,6 +13,7 @@ const LEVELS = [
 
 Page({
   data: {
+    statusBarHeight: 0,
     userInfo: null,
     levels: LEVELS,
     curLevel: LEVELS[0],
@@ -21,6 +22,15 @@ Page({
     remain: 0,
     orders: [],
     certVisible: false
+  },
+
+  onLoad() {
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
+  },
+
+  // 左上角返回键：回首页（与其他模块统一）
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' });
   },
 
   onShow() {

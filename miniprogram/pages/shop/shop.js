@@ -1,5 +1,6 @@
 // pages/shop/shop.js —— 文创商城：积分兑换非遗好物（biz/getProducts + exchangeProduct）
 const app = getApp();
+const demo = require('../../utils/demoStore');
 const { callCloud } = require('../../utils/request');
 
 // 演示商品（products 集合为空时展示；云端导入相同内容后可真实兑换）
@@ -21,26 +22,43 @@ Page({
   },
 
   onLoad() {
+    this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
     this.loadProducts();
   },
 
+  goBack() {
+    const pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack();
+    } else {
+      wx.switchTab({ url: '/pages/index/index' });
+    }
+  },
+
   onShow() {
-    const u = app.globalData.userInfo;
-    if (u) this.setData({ score: u.score || 0 });
+    const u = app.globalData.userInfo || demo.getLocalUser();
+    this.setData({ score: u.score || 0 });
   },
 
   loadProducts() {
-    callCloud('biz', 'getProducts', {}, { loading: true })
+    // 静默加载：云不可用时直接落到演示商品，不弹任何错误提示
+    callCloud('biz', 'getProducts', {}, { loading: false })
       .then((r) => {
         if ((r.list || []).length > 0) {
           this.setData({ products: r.list, isDemo: false });
         } else {
-          this.setData({ products: DEMO_PRODUCTS, isDemo: true });
+          this.loadDemoProducts();
         }
       })
-      .catch(() => {
-        this.setData({ products: DEMO_PRODUCTS, isDemo: true });
-      });
+      .catch(() => this.loadDemoProducts());
+  },
+
+  // 演示商品（库存变动本地持久化）
+  loadDemoProducts() {
+    const products = DEMO_PRODUCTS.map(p => Object.assign({}, p, {
+      stock: demo.getDemoStock(p._id, p.stock)
+    }));
+    this.setData({ products, isDemo: true });
   },
 
   exchange(e) {
@@ -51,38 +69,47 @@ Page({
       wx.showToast({ title: '库存不足', icon: 'none' });
       return;
     }
-    if (this.data.score < p.points) {
-      wx.showToast({ title: `积分不足，还差 ${p.points - this.data.score} 分`, icon: 'none' });
+    // 积分以全局用户为准（登录兜底后始终有值）
+    const cur = (app.globalData.userInfo || {}).score || 0;
+    if (cur < p.points) {
+      wx.showToast({ title: `积分不足，还差 ${p.points - cur} 分`, icon: 'none' });
       return;
     }
-    if (this.data.isDemo) {
-      wx.showModal({
-        title: '演示商品',
-        content: '当前展示的是演示数据。在云开发控制台向 products 集合导入商品记录后即可真实兑换。',
-        showCancel: false
-      });
-      return;
-    }
+    const doExchange = () => {
+      this.setData({ exchangingId: id });
+      callCloud('biz', 'exchangeProduct', { productId: id, mode: 'points' }, { loading: true, loadingText: '兑换中', silentError: true })
+        .then((r) => {
+          app.setUser({ score: r.score });
+          this.applyExchangeResult(id, p, r.score, '');
+        })
+        .catch(() => {
+          // 云服务不可用 → 本地扣积分兜底
+          const r = demo.addLocalScore(-p.points);
+          app.setUser({ score: r.score, level: r.level, levelName: r.levelName });
+          this.applyExchangeResult(id, p, r.score, '');
+        });
+    };
     wx.showModal({
       title: '确认兑换',
-      content: `用 ${p.points} 积分兑换「${p.name}」？`,
+      content: `用 ${p.points} 积分兑换「${p.name}」？${this.data.isDemo ? '（当前为离线演示模式）' : ''}`,
       success: (res) => {
         if (!res.confirm) return;
-        this.setData({ exchangingId: id });
-        callCloud('biz', 'exchangeProduct', { productId: id, mode: 'points' }, { loading: true, loadingText: '兑换中' })
-          .then((r) => {
-            app.setUser({ score: r.score });
-            const idx = this.data.products.findIndex(x => x._id === id);
-            this.setData({
-              score: r.score,
-              exchangingId: '',
-              [`products[${idx}].stock`]: Math.max(0, (p.stock || 1) - 1)
-            });
-            wx.showToast({ title: '兑换成功！', icon: 'success' });
-          })
-          .catch(() => this.setData({ exchangingId: '' }));
+        doExchange();
       }
     });
+  },
+
+  // 兑换成功后的统一 UI 更新
+  applyExchangeResult(id, p, newScore) {
+    const idx = this.data.products.findIndex(x => x._id === id);
+    const patch = { score: newScore, exchangingId: '' };
+    if (idx > -1) {
+      patch[`products[${idx}].stock`] = this.data.isDemo
+        ? demo.decDemoStock(id, p.stock)
+        : Math.max(0, (p.stock || 1) - 1);
+    }
+    this.setData(patch);
+    wx.showToast({ title: '兑换成功！', icon: 'success' });
   },
 
   goTask() {

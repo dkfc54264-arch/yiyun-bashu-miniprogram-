@@ -2,12 +2,18 @@
 .container {
   min-height: 100vh;
   background-color: var(--bg);
-  padding: 30rpx 24rpx calc(170rpx + env(safe-area-inset-bottom));
+  padding: 0 24rpx calc(170rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+}
+
+/* 绿色页头通栏铺满（抵消容器左右内边距） */
+.container .cn-nav {
+  margin: 0 -24rpx;
 }
 
 /* ═══ 用户信息卡 ═══ */
 .user-card {
+  margin-top: 24rpx;
   background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
   border-radius: 24rpx;
   padding: 36rpx 32rpx;

@@ -1,4 +1,14 @@
 <view class="container">
+  <!-- 自定义绿色页头：圆底返回键 + 放大标题 -->
+  <view class="cn-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="cn-nav-bar">
+      <view class="head-back head-back-on-dark cn-nav-back" bindtap="goBack">
+        <view class="hb-arrow"></view>
+      </view>
+      <view class="cn-nav-title">文创商城</view>
+    </view>
+  </view>
+
   <!-- 我的积分条 -->
   <view class="score-bar">
     <view class="score-left">

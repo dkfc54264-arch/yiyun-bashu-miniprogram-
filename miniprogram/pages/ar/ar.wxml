@@ -1,7 +1,12 @@
 <view class="container">
-  <!-- 返回键：并入页面左上角（顶部“数字展示”由原生导航栏显示，避免重复） -->
-  <view class="float-back head-back" bindtap="goHome">
-    <view class="hb-arrow"></view>
+  <!-- 自定义绿色页头：圆底返回键 + 放大标题 -->
+  <view class="cn-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="cn-nav-bar">
+      <view class="head-back head-back-on-dark cn-nav-back" bindtap="goHome">
+        <view class="hb-arrow"></view>
+      </view>
+      <view class="cn-nav-title">数字展示</view>
+    </view>
   </view>
 
   <!-- ═══ 三段切换 ═══ -->
@@ -59,12 +64,6 @@
         </block>
       </view>
 
-      <view class="ip-caption">
-        <view class="ip-caption-name">{{ipCharacters[currentIp].name}}</view>
-        <view class="ip-caption-role">{{ipCharacters[currentIp].role}} · {{ipCharacters[currentIp].slogan}}</view>
-        <view class="ip-caption-desc">{{ipCharacters[currentIp].desc}}</view>
-      </view>
-
       <view class="viewer-controls" wx:if="{{ipCharacters[currentIp].hasModel}}">
         <view class="control-btn {{ipAutoRotate ? 'active' : ''}}" bindtap="toggleIpAutoRotate">
           <text class="control-icon">{{ipAutoRotate ? '⏸' : '▶'}}</text>
@@ -74,6 +73,16 @@
           <text class="control-icon">↺</text>
           <text>重置视角</text>
         </view>
+      </view>
+    </view>
+
+    <!-- IP 介绍：模态框下方单独展示 -->
+    <view class="ip-intro-section">
+      <view class="section-title">IP 介绍</view>
+      <view class="ip-intro-card">
+        <view class="ip-caption-name">{{ipCharacters[currentIp].name}}</view>
+        <view class="ip-caption-role">{{ipCharacters[currentIp].role}} · {{ipCharacters[currentIp].slogan}}</view>
+        <view class="ip-caption-desc">{{ipCharacters[currentIp].desc}}</view>
       </view>
     </view>
 
@@ -170,38 +179,12 @@
       </view>
     </view>
 
-    <view class="exhibit-section">
-      <view class="section-title">展品信息</view>
-      <view class="exhibit-tabs">
-        <view
-          class="exhibit-tab {{exhibitInfo.id === exhibit.id ? 'active' : ''}}"
-          wx:for="{{exhibits}}"
-          wx:key="id"
-          bindtap="selectExhibit"
-          data-index="{{index}}"
-        >
-          {{exhibit.name}}
-        </view>
-      </view>
-      <view class="exhibit-card" wx:if="{{exhibitInfo}}">
-        <view class="exhibit-header">
-          <view class="exhibit-name">{{exhibitInfo.name}}</view>
-          <view class="exhibit-category">{{exhibitInfo.category}}</view>
-        </view>
-        <view class="exhibit-content">
-          <view class="content-item">
-            <view class="content-title">简介</view>
-            <view class="content-text">{{exhibitInfo.description}}</view>
-          </view>
-          <view class="content-item">
-            <view class="content-title">历史渊源</view>
-            <view class="content-text">{{exhibitInfo.history}}</view>
-          </view>
-          <view class="content-item">
-            <view class="content-title">技艺特点</view>
-            <view class="content-text">{{exhibitInfo.technique}}</view>
-          </view>
-        </view>
+    <view class="ip-intro-section">
+      <view class="section-title">剪纸介绍</view>
+      <view class="ip-intro-card">
+        <view class="ip-caption-name">{{models[currentModel].name}}</view>
+        <view class="ip-caption-role">{{models[currentModel].type}}</view>
+        <view class="ip-caption-desc">{{models[currentModel].desc}}</view>
       </view>
     </view>
   </block>

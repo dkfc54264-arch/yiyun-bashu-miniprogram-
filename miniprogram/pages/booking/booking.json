@@ -1,8 +1,8 @@
 {
   "usingComponents": {},
+  "navigationStyle": "custom",
   "navigationBarTitleText": "预约购票",
   "enablePullDownRefresh": false,
   "pageOrientation": "portrait",
   "backgroundColor": "#F6F0E2"
-  
 }

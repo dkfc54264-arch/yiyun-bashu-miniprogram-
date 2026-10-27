@@ -1,6 +1,10 @@
 .container {
   min-height: 100vh;
   background-color: var(--bg);
+  box-sizing: border-box;
+}
+
+.page-body {
   padding: 24rpx;
   padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;

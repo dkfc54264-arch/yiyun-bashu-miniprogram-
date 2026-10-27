@@ -150,3 +150,30 @@ page {
   border-left-color: #F6F0E2;
   border-bottom-color: #F6F0E2;
 }
+
+/* ═══════════ 自定义绿色页头（自定义导航栏：圆底返回键 + 放大标题） ═══════════ */
+.cn-nav {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+}
+
+.cn-nav-bar {
+  position: relative;
+  height: 100rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cn-nav-back {
+  position: absolute;
+  left: 24rpx;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cn-nav-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  color: #F6F0E2;
+}

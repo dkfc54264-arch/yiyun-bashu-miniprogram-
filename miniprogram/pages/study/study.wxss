@@ -3,30 +3,17 @@
 .study-page {
   min-height: 100vh;
   background: var(--bg);
+  box-sizing: border-box;
+}
+
+.study-body {
   padding: 24rpx 28rpx calc(170rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
-/* ═══ 页头 ═══ */
-.study-head {
-  display: flex;
-  align-items: center;
-  padding: 24rpx 4rpx 8rpx;
-}
-
-.head-titles {
-  margin-left: 22rpx;
-}
-
-.study-title {
-  font-size: 46rpx;
-  font-weight: 700;
-  color: var(--brand);
-}
-
 /* ═══ 双段切换 ═══ */
 .study-seg {
-  margin: 28rpx 4rpx 32rpx;
+  margin: 4rpx 4rpx 32rpx;
   display: flex;
   border-bottom: 1rpx solid var(--line);
 }

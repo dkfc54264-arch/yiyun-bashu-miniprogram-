@@ -31,7 +31,15 @@ App({
         this._userCbs = [];
         return r.user;
       })
-      .catch(() => {});
+      .catch(() => {
+        // 云服务不可用 → 本地演示用户兜底（积分/任务/订单走本地存储，见 utils/demoStore.js）
+        const demo = require('./utils/demoStore');
+        const u = demo.getLocalUser();
+        this.globalData.userInfo = u;
+        this._userReady = true;
+        (this._userCbs || []).forEach((cb) => cb(u));
+        this._userCbs = [];
+      });
   },
 
   // 获取用户信息（若登录未完成则等待）
@@ -48,6 +56,8 @@ App({
   setUser: function (patch) {
     if (this.globalData.userInfo) {
       this.globalData.userInfo = Object.assign({}, this.globalData.userInfo, patch);
+      // 同步到本地演示存储：云服务不可用时下次启动仍可恢复最新积分
+      try { wx.setStorageSync('demoUser', this.globalData.userInfo); } catch (e) {}
     }
   },
 });

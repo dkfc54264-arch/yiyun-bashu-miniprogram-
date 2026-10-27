@@ -1,15 +1,17 @@
 <!-- pages/study/study.wxml —— 研学聚合：关卡任务 / 电子剧本 -->
 <view class="study-page">
 
-  <!-- 页头：左上角返回键（回首页） -->
-  <view class="study-head">
-    <view class="head-back" bindtap="goHome">
-      <view class="hb-arrow"></view>
-    </view>
-    <view class="head-titles">
-      <view class="study-title">研学</view>
+  <!-- 自定义绿色页头：圆底返回键 + 放大标题 -->
+  <view class="cn-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="cn-nav-bar">
+      <view class="head-back head-back-on-dark cn-nav-back" bindtap="goHome">
+        <view class="hb-arrow"></view>
+      </view>
+      <view class="cn-nav-title">研学</view>
     </view>
   </view>
+
+  <view class="study-body">
 
   <!-- 双段切换 -->
   <view class="study-seg">
@@ -117,6 +119,8 @@
       </view>
     </view>
   </block>
+
+  </view>
 
   <!-- ═══ 关卡详情弹层（任务侧） ═══ -->
   <view class="gate-mask" wx:if="{{showGate}}" catchtouchmove="noop">
