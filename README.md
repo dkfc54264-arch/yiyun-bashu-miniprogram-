@@ -21,19 +21,62 @@
 - **后端**：微信云开发（云函数 + 云数据库）
 - **AI**：智谱 GLM-4-Flash（云函数内调用，密钥存云端环境变量）
 
-## 目录结构
+## 项目结构拆解
+
+按用户旅程「入口 → 体验 → 展陈问答 → 成果激励」四层组织，目录与分层一一对应：
 
 ```
-├── miniprogram/            # 小程序前端
-│   ├── pages/              # 首页/研学/展馆/我的/预约/AI/排行/报告/商城
-│   ├── custom-tab-bar/     # 自定义底部导航
-│   ├── components/         # 公共组件（弹层等）
-│   ├── data/               # 本地数据（关卡/剧本/视频）
-│   ├── utils/              # 请求封装
-│   └── images/             # 图片资源
-├── cloudfunctions/         # 云函数：user / biz / aiChat
-└── .trae/documents/        # 项目规划与模块架构文档
+WeChatProjects/
+├── project.config.json        # 开发者工具项目配置（appid、编译选项、目录指向）
+├── CHANGELOG.md               # 更新日志
+├── miniprogram/               # 小程序前端（miniprogramRoot）
+│   ├── app.js / app.json / app.wxss
+│   │                          # 全局入口：登录态初始化、tabBar/页面注册、全局样式
+│   ├── sitemap.json           # 收录配置
+│   ├── custom-tab-bar/        # 自定义底部导航（首页/研学/展馆/我的）
+│   ├── pages/                 # 9 个页面
+│   │   ├── index/             # 首页 —— 2+3 汇总导航（功能索引层）
+│   │   ├── study/             # 研学 tab —— 关卡任务 + 电子剧本（体验层）
+│   │   ├── ar/                # 展馆 tab —— 数字展馆：酉酉3D/剪纸3D/科普视频（展陈层）
+│   │   ├── profile/           # 我的 tab —— 守护中心（成果层入口聚合）
+│   │   ├── booking/           # 预约购票（入口层）
+│   │   ├── ai/                # AI 酉酉问答（展陈层）
+│   │   ├── ranking/           # 积分排行（成果层）
+│   │   ├── report/            # 研学报告（成果层）
+│   │   └── shop/              # 文创商城（成果层）
+│   ├── components/prophetk/   # 3D 模型查看组件（three.js r128 + GLTFLoader）
+│   │   ├── src/core/          # 渲染/交互/模型加载核心逻辑
+│   │   ├── src/vendor/        # three.js 与 GLTFLoader 库文件
+│   │   └── wechat/model-viewer/  # 微信小程序端组件封装（ar 页使用）
+│   ├── models/                # 3D 模型资源（baxiaoyi.glb —— 酉酉 IP 模型）
+│   ├── data/                  # 本地静态数据
+│   │   ├── gates.js           # 五大关卡题目与知识卡
+│   │   ├── scripts.js         # 三版本电子剧本章节
+│   │   └── videos.js          # 科普视频源与介绍文案
+│   └── utils/
+│       ├── request.js         # 云函数调用统一封装（callCloud）
+│       └── demoStore.js       # 云服务不可用时的离线兜底数据层
+├── cloudfunctions/            # 云函数（cloudfunctionRoot）
+│   ├── user/                  # 登录 / 资料 / 积分
+│   ├── biz/                   # 业务路由：场次 / 订单 / 答题 / 排行 / 商城
+│   └── aiChat/                # AI 问答（GLM-4-Flash + 关键词降级）
+└── .trae/documents/           # 开发规划文档（模块架构 / 实施计划）
 ```
+
+### 分层解读
+
+| 层 | 模块 | 页面 | 数据流 |
+|---|---|---|---|
+| 入口层 | 预约购票 | `booking` | 页面选场次 → `callCloud('biz')` 下单 → 失败降级 `demoStore` |
+| 体验层 | 关卡任务 + 电子剧本 | `study` | 本地 `gates/scripts` 出题叙事 → 答题提交走云函数记积分 |
+| 展陈层 | 数字展馆 + AI 酉酉 | `ar` / `ai` | `model-viewer` 组件渲染 glb 模型；`videos.js` 提供视频源；`aiChat` 云函数问答 |
+| 成果层 | 报告 + 排行 + 商城 | `report` / `ranking` / `shop` | 读写云数据库；分享得积分；商城扣积分减库存 |
+
+### 前后端协作约定
+
+- 小程序端所有云函数调用统一经 `utils/request.js` 的 `callCloud` 封装，云端未部署或失败时自动降级到 `utils/demoStore.js` 本地演示数据，保证功能可跑通
+- 云函数 `biz` 为业务总路由，按 `action` 字段分发到场次/订单/答题/排行/商城等子逻辑
+- 首页汇总导航（2+3 布局）为 8 大模块的功能索引；研学报告、积分排行入口保留在「我的」tab
 
 ## 云资源
 
@@ -47,7 +90,36 @@
 3. 创建数据库集合并导入场次/商品种子数据（见 `.trae/documents/` 实施文档附录）
 4. 编译运行
 
+## 可优化建议
+
+### 1. 剪纸 3D 展示优化
+
+- **现状**：剪纸模型与酉酉 IP 共用 `model-viewer` 组件渲染，但剪纸模型缺少专属交互与展示细节，展品信息区曾做删减，观感弱于 IP 人设模块
+- **方向**：
+  - 为剪纸 3D 增加自动旋转 + 手势拖拽的双模式，补回展品信息卡（名称/年代/工艺介绍）
+  - 考虑给剪纸模型添加描边（Outline）或卡纸底座效果，强化「非遗剪纸」的立体展示氛围
+  - `components/prophetk` 体积较大（three.js r128 约 600KB），可评估按需裁剪或分包加载，降低主包体积
+
+### 2. 前端首页优化
+
+- **现状**：首页 2+3 汇总导航已覆盖全部模块，但整体静态内容较多，缺少与研学进度联动的动态信息
+- **方向**：
+  - 顶部增加「我的守护进度」条：显示当前关卡完成数/总积分，复用 `profile` 数据，形成个人激励闭环
+  - 汇总导航卡增加角标（如商城上新、未读研学报告），提升点击转化
+  - 首页头部轮播古镇实景/研学场景图，增强沉浸式氛围（图片资源需自行补充）
+  - 优化加载体验：本地数据先行渲染，云数据（排行/积分）异步刷新
+
+### 3. 数据库补齐优化
+
+- **现状**：云数据库集合（`users/sessions/bookings/user_tasks/reports/products`）依赖手动创建与种子导入；云环境未就绪时全靠 `demoStore` 本地兜底，线上线下数据不互通
+- **方向**：
+  - 编写初始化云函数（或脚本）一键建集合 + 导入种子数据，降低部署门槛
+  - 补齐数据校验与唯一索引：如 `user_tasks` 按 `openid + gateId` 唯一，防止重复提交刷积分
+  - 增加运营统计集合：记录各关卡答题正确率、商城兑换量，为后续内容迭代提供依据
+  - 兑换/积分等写操作加入事务或原子操作（`db.command.inc`），保证并发下数据一致性
+
 ## 文档
 
 - [功能模块定位与导航架构](.trae/documents/module-architecture.md)
 - [完整实施计划](.trae/documents/yiyun-bashu-miniprogram-implementation-plan.md)
+- [更新日志](CHANGELOG.md)

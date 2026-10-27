@@ -15,4 +15,6 @@ node_modules/
 
 # 本地代理技能与规格文档（不入库）
 .agents/
+.claude/
 .trae/specs/
+.screenshots/
