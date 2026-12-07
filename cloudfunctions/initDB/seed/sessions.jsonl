@@ -1,0 +1,6 @@
+{"scriptVersion":"kids","date":"2026-11-01","time":"09:00-12:00","capacity":30,"booked":0}
+{"scriptVersion":"kids","date":"2026-11-03","time":"14:00-17:00","capacity":30,"booked":0}
+{"scriptVersion":"advance","date":"2026-11-02","time":"09:00-12:00","capacity":24,"booked":0}
+{"scriptVersion":"advance","date":"2026-11-04","time":"14:00-17:00","capacity":24,"booked":0}
+{"scriptVersion":"deep","date":"2026-11-02","time":"09:00-13:00","capacity":16,"booked":0}
+{"scriptVersion":"deep","date":"2026-11-05","time":"14:00-18:00","capacity":16,"booked":0}

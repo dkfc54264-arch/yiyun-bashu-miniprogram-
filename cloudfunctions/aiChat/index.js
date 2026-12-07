@@ -1,14 +1,16 @@
-// 云函数 aiChat —— 非遗数字人"酉酉"：代理智谱 GLM-4-Flash 大模型
-// API Key 配置方式（二选一）：
+// 云函数 aiChat —— 非遗数字人"酉酉"：代理智谱 GLM-4.7-Flash（Anthropic 兼容端点）
+// API Key 配置方式（优先级从高到低）：
 //   1. 云开发控制台 → 云函数 → aiChat → 配置 → 环境变量：ZHIPU_API_KEY=xxxx
-//   2. 直接改下方 API_KEY 常量
+//   2. 本目录 config.js：module.exports = { API_KEY: 'xxxx' }（已加入 .gitignore，不会提交到 Git）
 const cloud = require('wx-server-sdk');
 const https = require('https');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
-const API_KEY = process.env.ZHIPU_API_KEY || '';
-const API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
-const MODEL = 'glm-4-flash';
+let CONFIG_KEY = '';
+try { CONFIG_KEY = require('./config').API_KEY || ''; } catch (e) { /* config.js 不存在时忽略 */ }
+const API_KEY = process.env.ZHIPU_API_KEY || CONFIG_KEY;
+const API_URL = 'https://open.bigmodel.cn/api/anthropic/v1/messages';
+const MODEL = 'glm-4.7-flash';
 
 // 酉阳非遗知识库 System Prompt（数字人人设"酉酉"）
 const SYSTEM_PROMPT = `你是"酉酉"，艺韵巴蜀沉浸式数字研学基地的非遗数字人讲解员，性格亲切活泼，回答简洁易懂，适合中小学生学习。你服务的小程序是"艺韵巴蜀小助手"。
@@ -32,9 +34,16 @@ const SYSTEM_PROMPT = `你是"酉酉"，艺韵巴蜀沉浸式数字研学基地�
 
 回答要求：控制在200字以内，用词亲切，多用比喻，最后可引导用户体验相关功能。`;
 
-function callZhipu(messages) {
+function callGLM(messages) {
   return new Promise((resolve, reject) => {
-    const body = JSON.stringify({ model: MODEL, messages, temperature: 0.7, max_tokens: 512 });
+    // Anthropic 兼容格式：system 提示词单独传参，不放入 messages 数组
+    const body = JSON.stringify({
+      model: MODEL,
+      max_tokens: 512,
+      temperature: 0.7,
+      system: SYSTEM_PROMPT,
+      messages
+    });
     const url = new URL(API_URL);
     const req = https.request({
       hostname: url.hostname,
@@ -42,21 +51,23 @@ function callZhipu(messages) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + API_KEY,
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
         'Content-Length': Buffer.byteLength(body)
       },
-      timeout: 30000
+      timeout: 15000 // 云函数默认超时 20 秒，内部超时留出受控兜底余量
     }, (res) => {
       let data = '';
       res.on('data', c => data += c);
       res.on('end', () => {
         try {
           const j = JSON.parse(data);
-          if (j.choices && j.choices[0] && j.choices[0].message) {
-            resolve(j.choices[0].message.content);
-          } else {
-            reject(new Error('API返回异常: ' + data.substring(0, 200)));
+          // Anthropic 响应格式：{ content: [{ type: 'text', text: '...' }, ...] }
+          if (Array.isArray(j.content)) {
+            const text = j.content.filter(p => p && p.type === 'text').map(p => p.text || '').join('').trim();
+            if (text) { resolve(text); return; }
           }
+          reject(new Error('API返回异常: ' + data.substring(0, 200)));
         } catch (e) { reject(e); }
       });
     });
@@ -69,16 +80,17 @@ function callZhipu(messages) {
 
 exports.main = async (event) => {
   // messages: [{role:'user'|'assistant', content:'...'}]，最多携带最近10轮
-  const history = (event.messages || []).slice(-10);
+  const history = (event.messages || [])
+    .filter(m => m && m.role && m.role !== 'system')
+    .slice(-10);
   if (history.length === 0 || !history[history.length - 1].content) {
     return { ok: false, fallback: true, msg: '消息不能为空' };
   }
   if (!API_KEY) {
-    return { ok: false, fallback: true, msg: '未配置大模型 API Key（ZHIPU_API_KEY）' };
+    return { ok: false, fallback: true, msg: '未配置大模型 API Key（config.js 或环境变量 ZHIPU_API_KEY）' };
   }
   try {
-    const messages = [{ role: 'system', content: SYSTEM_PROMPT }, ...history];
-    const answer = await callZhipu(messages);
+    const answer = await callGLM(history);
     return { ok: true, answer };
   } catch (e) {
     return { ok: false, fallback: true, msg: e.message };

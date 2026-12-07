@@ -18,3 +18,10 @@ node_modules/
 .claude/
 .trae/specs/
 .screenshots/
+
+# 云函数密钥配置（不入库，防止 API Key 泄露到仓库）
+cloudfunctions/aiChat/config.js
+
+# 本地视频素材（上传云存储后即可，不入库）
+video-assets/
+*.mp4

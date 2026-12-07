@@ -81,14 +81,17 @@ WeChatProjects/
 ## 云资源
 
 - 云数据库集合：`users` / `sessions` / `bookings` / `user_tasks` / `reports` / `products`
-- 云函数：`user`（登录/资料/积分）、`biz`（业务路由：场次/订单/答题/排行/商城等）、`aiChat`（AI 问答）
+- 云函数：`user`（登录/资料/积分）、`biz`（业务路由：场次/订单/答题/排行/商城等）、`aiChat`（AI 问答）、`initDB`（一键建集合 + 灌种子数据）
 
 ## 快速开始
 
 1. 微信开发者工具导入本项目
-2. 开通云开发，部署 `cloudfunctions/` 下三个云函数
-3. 创建数据库集合并导入场次/商品种子数据（见 `.trae/documents/` 实施文档附录）
-4. 编译运行
+2. 开通云开发，部署 `cloudfunctions/` 下四个云函数（`user`/`biz`/`aiChat`/`initDB`，均「云端安装依赖」）
+3. 运行 `initDB` 云函数一键初始化数据库（自动建 6 集合 + 导入场次/商品种子数据）
+4. 为 `aiChat` 配置 `ZHIPU_API_KEY` 环境变量
+5. 编译运行
+
+> 详细步骤（含手动建集合、导入种子数据、数据落库验证、常见问题排查）见 [数据库建立与部署操作手册](.trae/documents/database-setup-guide.md)
 
 ## 可优化建议
 

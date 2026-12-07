@@ -1,7 +1,7 @@
 {
   "name": "aiChat",
   "version": "1.0.0",
-  "description": "非遗数字人AI问答（智谱GLM-4-Flash代理）",
+  "description": "非遗数字人AI问答（智谱GLM-4.7-Flash·Anthropic兼容端点代理）",
   "main": "index.js",
   "dependencies": {
     "wx-server-sdk": "~2.6.3"

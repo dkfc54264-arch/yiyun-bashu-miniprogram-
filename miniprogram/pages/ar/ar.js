@@ -79,6 +79,29 @@ Page({
 
   onLoad() {
     this.setData({ statusBarHeight: wx.getWindowInfo().statusBarHeight || 0 });
+    this.resolveVideoUrls();
+  },
+
+  // 把云存储 fileID 转成可播放的临时 https 链接（cloud:// 无法被 <video> 稳定识别）
+  resolveVideoUrls() {
+    const videos = this.data.videos || [];
+    const fileIDs = videos.map(v => v.fileID).filter(Boolean);
+    if (!fileIDs.length || !wx.cloud) return;
+    wx.cloud.getTempFileURL({ fileList: fileIDs })
+      .then((res) => {
+        const map = {};
+        (res.fileList || []).forEach((f) => {
+          if (f.status === 0 && f.tempFileURL) map[f.fileID] = f.tempFileURL;
+        });
+        const updated = videos.map((v) => {
+          const temp = map[v.fileID];
+          return temp ? Object.assign({}, v, { src: temp }) : v;
+        });
+        this.setData({ videos: updated });
+      })
+      .catch((err) => {
+        console.error('[ar] 视频临时链接获取失败：', err);
+      });
   },
 
   onReady() {

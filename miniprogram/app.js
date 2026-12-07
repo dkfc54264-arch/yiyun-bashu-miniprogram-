@@ -3,7 +3,7 @@ App({
   onLaunch: function () {
     this.globalData = {
       // env 参数决定小程序发起的云开发调用（wx.cloud.xxx）请求到哪个云环境
-      env: "cloud1-d9gh6b85b2c0f6570",
+      env: "cloud1-d1gk4odan6d7845a4",
       userInfo: null,
       // 首页清单跳研学 tab 时预选段落：'task' | 'script'
       studySegment: ''
